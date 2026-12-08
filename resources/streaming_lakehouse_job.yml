@@ -1,0 +1,41 @@
+resources:
+  jobs:
+    Streaming_Ingestion:
+      name: Streaming-Ingestion
+      trigger:
+        pause_status: UNPAUSED
+        file_arrival:
+          url: /Volumes/streaming_demo/trading/landing_zone/
+      tasks:
+        - task_key: bronze_autoloader
+          notebook_task:
+            notebook_path: /Users/vrrajadurai@gmail.com/bronze_autoloader
+            source: WORKSPACE
+            base_parameters:
+              warehouse_id: ${var.warehouse_id}
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+        - task_key: silver_transformations
+          depends_on:
+            - task_key: bronze_autoloader
+          notebook_task:
+            notebook_path: /Users/vrrajadurai@gmail.com/silver_transformations
+            source: WORKSPACE
+            base_parameters:
+              warehouse_id: ${var.warehouse_id}
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+        - task_key: gold_aggregations
+          depends_on:
+            - task_key: silver_transformations
+          notebook_task:
+            notebook_path: /Users/vrrajadurai@gmail.com/gold_aggregations
+            source: WORKSPACE
+            base_parameters:
+              warehouse_id: ${var.warehouse_id}
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: /Workspace/Users/vrrajadurai@gmail.com

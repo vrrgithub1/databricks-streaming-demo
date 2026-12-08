@@ -1,0 +1,32 @@
+bundle:
+  name: databricks-streaming-lakehouse-demo
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Target Unity Catalog name
+    default: streaming_demo
+  schema:
+    description: Target schema name
+    default: trading
+  warehouse_id:
+    description: SQL Warehouse ID for optional queries/dashboards
+    default: ""
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+    variables:
+      catalog: streaming_demo
+      schema: trading
+
+  prod:
+    mode: production
+    workspace:
+    variables:
+      catalog: prod_trading
+      schema: core
