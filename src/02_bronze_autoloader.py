@@ -1,3 +1,4 @@
+import dbutils
 from pyspark.sql import functions as F
 
 dbutils.widgets.text("catalog_name", "streaming_demo")
