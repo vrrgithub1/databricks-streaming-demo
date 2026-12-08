@@ -1,17 +1,24 @@
 from pyspark.sql import functions as F
 
-CHK_BASE = "/Volumes/streaming_demo/trading/checkpoints"
+dbutils.widgets.text("catalog_name", "streaming_demo")
+dbutils.widgets.text("schema_name", "trading")
+
+catalog = dbutils.widgets.get("catalog_name")
+schema = dbutils.widgets.get("schema_name")
+
+LANDING_BASE = f"/Volumes/{catalog}/{schema}/landing_zone"
+CHK_BASE = f"/Volumes/{catalog}/{schema}/checkpoints"
 
 # Read latest batch counterparty reference snapshot as a static DataFrame
 cpty_ref_df = (
-    spark.read.table("streaming_demo.trading.bronze_counterparty_limits")
+    spark.read.table(f"{catalog}.{schema}.bronze_counterparty_limits")
     .dropDuplicates(["cpty_id"])
     .select("cpty_id", "cpty_name", "tier", "max_notional_usd")
 )
 
 # Read Bronze trade stream incrementally
 trades_stream = (
-    spark.readStream.table("streaming_demo.trading.bronze_trade_events")
+    spark.readStream.table(f"{catalog}.{schema}.bronze_trade_events")
     .withColumn("event_timestamp", F.to_timestamp("event_ts"))
     .withWatermark("event_timestamp", "10 minutes")
     .dropDuplicates(["event_id"])
@@ -34,5 +41,5 @@ silver_enriched = (
     .outputMode("append")
     .option("checkpointLocation", f"{CHK_BASE}/silver_trades_data")
     .trigger(availableNow=True)
-    .toTable("streaming_demo.trading.silver_enriched_trades")
+    .toTable(f"{catalog}.{schema}.silver_enriched_trades")
 )

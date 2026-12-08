@@ -1,7 +1,16 @@
 from pyspark.sql import functions as F
 
+dbutils.widgets.text("catalog_name", "streaming_demo")
+dbutils.widgets.text("schema_name", "trading")
+
+catalog = dbutils.widgets.get("catalog_name")
+schema = dbutils.widgets.get("schema_name")
+
+LANDING_BASE = f"/Volumes/{catalog}/{schema}/landing_zone"
+CHK_BASE = f"/Volumes/{catalog}/{schema}/checkpoints"
+
 gold_desk_risk = (
-    spark.read.table("streaming_demo.trading.silver_enriched_trades")
+    spark.read.table(f"{catalog}.{schema}.silver_enriched_trades")
     .groupBy(
         F.window("event_timestamp", "1 hour").alias("time_window"),
         "desk",
@@ -33,5 +42,5 @@ gold_desk_risk = (
     .format("delta")
     .mode("overwrite")
     .option("overwriteSchema", "true")
-    .saveAsTable("streaming_demo.trading.gold_desk_risk_summary")
+    .saveAsTable(f"{catalog}.{schema}.gold_desk_risk_summary")
 )
